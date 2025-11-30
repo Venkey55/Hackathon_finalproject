@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>FEDF-PS33 - Student Feedback System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        html, body {
+            height: 100%;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: #eef2ff;
+            background-image: url('https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1650&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+            color: #0f172a;
+        }
+
+        body.light-mode {
+            background-color: #eef2ff;
+        }
+
+        body.dark-mode {
+            background-color: #020617;
+            background-image: none;
+            color: #e5e7eb;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15,23,42,0.45) 0%, rgba(255,255,255,0.06) 40%, rgba(15,23,42,0.35) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body.dark-mode::before {
+            background: radial-gradient(circle at top, rgba(59,130,246,0.4), transparent 55%),
+                        radial-gradient(circle at bottom, rgba(15,23,42,0.9), rgba(15,23,42,1) 70%);
+        }
+
+        .decor-dot {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(18px);
+            opacity: 0.6;
+            z-index: 0;
+            animation: float 8s ease-in-out infinite;
+        }
+        .decor-dot.dot-1 { width: 220px; height: 220px; background: rgba(99,102,241,0.20); top: 8%; left: 6%; }
+        .decor-dot.dot-2 { width: 160px; height: 160px; background: rgba(14,165,233,0.14); bottom: 6%; right: 8%; animation-duration: 10s; }
+        .decor-dot.dot-3 { width: 120px; height: 120px; background: rgba(34,197,94,0.12); top: 18%; right: 12%; animation-duration: 12s; }
+        @keyframes float { 0% { transform: translateY(0) translateX(0);} 50% { transform: translateY(-18px) translateX(6px);} 100% { transform: translateY(0) translateX(0);} }
+
+        /* Main glass card */
+        #app {
+            position: relative;
+            z-index: 5;
+            backdrop-filter: blur(6px) saturate(120%);
+            background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.76));
+            border: 1px solid rgba(255,255,255,0.45);
+            animation: fadeUp 0.5s ease-out;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        /* Card hover animation */
+        #app:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 50px rgba(15,23,42,0.25);
+        }
+
+        body.dark-mode #app {
+            background: linear-gradient(180deg, rgba(15,23,42,0.96), rgba(15,23,42,0.94));
+            border-color: rgba(148,163,184,0.6);
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-wave {
+            position: absolute;
+            left: 0; right: 0; top: -60px; height: 140px; pointer-events: none; z-index: 1;
+        }
+
+        @media (max-width: 640px) {
+            .decor-dot { display: none; }
+            #app { padding: 1.5rem !important; }
+        }
+
+        input:focus, textarea:focus, button:focus, select:focus {
+            outline: 3px solid rgba(59,130,246,0.18);
+            outline-offset: 2px;
+        }
+
+        .rating-label { transition: transform .18s ease, box-shadow .18s ease; }
+        input[type="radio"]:checked + .rating-label {
+            transform: translateY(-6px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(2,6,23,0.12);
+        }
+
+        body.dark-mode .text-gray-900,
+        body.dark-mode .text-gray-800 {
+            color: #e5e7eb !important;
+        }
+        body.dark-mode .text-gray-700 {
+            color: #cbd5f5 !important;
+        }
+        body.dark-mode .text-gray-600,
+        body.dark-mode .text-gray-500 {
+            color: #9ca3af !important;
+        }
+        body.dark-mode .bg-gray-50 {
+            background-color: #020617 !important;
+        }
+        body.dark-mode .border-gray-200 {
+            border-color: #1f2937 !important;
+        }
+        body.dark-mode .bg-red-100 {
+            background-color: rgba(248,113,113,0.15) !important;
+        }
+        body.dark-mode .bg-green-100 {
+            background-color: rgba(34,197,94,0.15) !important;
+        }
+    </style>
+</head>
+
+<body class="flex items-start justify-center min-h-screen p-4 light-mode">
+    <div class="decor-dot dot-1" aria-hidden="true"></div>
+    <div class="decor-dot dot-2" aria-hidden="true"></div>
+    <div class="decor-dot dot-3" aria-hidden="true"></div>
+
+    <div id="app" class="w-full max-w-2xl rounded-2xl shadow-xl p-8 transition-all duration-300 relative">
+        
+        <svg class="hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill="rgba(99,102,241,0.12)" d="M0,64 C240,8 480,8 720,64 C960,120 1200,120 1440,64 L1440,0 L0,0 Z"></path>
+        </svg>
+
+        <!-- Improved header with logo + tagline -->
+        <div class="flex items-center justify-between mb-6 relative z-10">
+            <div class="flex items-center gap-3 sm:gap-4">
+                <!-- Logo circle -->
+                <div class="inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-indigo-600 shadow-lg shadow-indigo-500/40">
+                    <span class="text-white font-extrabold text-lg">SFS</span>
+                </div>
+                <div class="text-left">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                        Student Feedback & Evaluation System
+                    </h1>
+                    <p class="mt-1 text-gray-600 text-xs sm:text-sm">
+                        Smart feedback. Better teaching. Stronger results.
+                    </p>
+                </div>
+            </div>
+
+            <button
+                class="theme-toggle ml-3 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-slate-700 to-slate-900 hover:from-slate-800 hover:to-black transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                Switch to Dark Mode
+            </button>
+        </div>
+
+        <!-- LOGIN VIEW -->
+        <div id="login-view" class="space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Login</h2>
+            <p class="text-xs text-gray-500 text-center -mt-2">
+                Use your Student ID or Admin credentials to access the dashboard.
+            </p>
+            <form id="login-form" class="space-y-4 mt-2">
+                <div>
+                    <label for="id-input" class="block text-lg font-medium text-gray-700 mb-2">
+                        Enter your Student ID or Admin ID:
+                    </label>
+                    <input type="text" id="id-input"
+                           class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                           placeholder="e.g., S12345 or admin" required>
+                </div>
+                <div>
+                    <label for="password-input" class="block text-lg font-medium text-gray-700 mb-2">
+                        Enter your password:
+                    </label>
+                    <input type="password" id="password-input"
+                           class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                           placeholder="e.g., pass123" required>
+                </div>
+                <button id="login-btn" type="submit"
+                        class="w-full px-6 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                    Login
+                </button>
+            </form>
+            <div id="login-error-message"
+                 class="hidden mt-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl relative text-center">
+                <span class="block sm:inline">Invalid ID or password. Please try again.</span>
+            </div>
+
+            <p class="text-xs text-gray-600 mt-2 text-center">
+                Demo: <span class="font-semibold">admin / admin</span> (Admin dashboard)
+                &nbsp;|&nbsp; Sample student: <span class="font-semibold">S12345 / pass123</span>
+            </p>
+        </div>
+
+        <!-- STUDENT VIEW -->
+        <div id="student-view" class="hidden space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Provide Your Feedback</h2>
+            <p class="text-gray-600 text-center mb-6">Your anonymous feedback helps us improve your educational experience.</p>
+            
+            <form id="feedback-form" class="space-y-6">
+                <div>
+                    <label for="subject-select" class="block text-lg font-medium text-gray-700 mb-2">Select Subject</label>
+                    <select id="subject-select" name="subject"
+                            class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                            required>
+                        <option value="">-- Choose a subject --</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="Physics">Physics</option>
+                        <option value="DSA">DSA (Data Structures & Algorithms)</option>
+                        <option value="C Language">C Language</option>
+                        <option value="Operating Systems">Operating Systems</option>
+                        <option value="DBMS">DBMS</option>
+                        <option value="Computer Networks">Computer Networks</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="faculty-select" class="block text-lg font-medium text-gray-700 mb-2">Select Faculty</label>
+                    <select id="faculty-select" name="faculty"
+                            class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                            required>
+                        <option value="">-- Choose a faculty --</option>
+                        <option value="Kiyva">Kiyva</option>
+                        <option value="Becho Lal">Becho Lal</option>
+                        <option value="Shyam">Shyam</option>
+                        <option value="Aditya">Aditya</option>
+                        <option value="Ananya">Ananya</option>
+                        <option value="Rahul">Rahul</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-lg font-medium text-gray-700 mb-2">How would you rate your instructor?</label>
+                    <div class="flex justify-around items-center space-x-2">
+                        <div class="flex flex-col items-center">
+                            <input type="radio" id="rating-1" name="instructor-rating" value="1" class="hidden peer" required>
+                            <label for="rating-1"
+                                   class="rating-label w-12 h-12 flex items-center justify-center text-2xl cursor-pointer rounded-full bg-red-400 text-white transition-transform transform hover:scale-110 peer-checked:bg-red-600 shadow-md">
+                                1
+                            </label>
+                            <span class="text-xs text-gray-500 mt-1">Poor</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <input type="radio" id="rating-2" name="instructor-rating" value="2" class="hidden peer">
+                            <label for="rating-2"
+                                   class="rating-label w-12 h-12 flex items-center justify-center text-2xl cursor-pointer rounded-full bg-orange-400 text-white transition-transform transform hover:scale-110 peer-checked:bg-orange-600 shadow-md">
+                                2
+                            </label>
+                            <span class="text-xs text-gray-500 mt-1">Fair</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <input type="radio" id="rating-3" name="instructor-rating" value="3" class="hidden peer">
+                            <label for="rating-3"
+                                   class="rating-label w-12 h-12 flex items-center justify-center text-2xl cursor-pointer rounded-full bg-yellow-400 text-white transition-transform transform hover:scale-110 peer-checked:bg-yellow-600 shadow-md">
+                                3
+                            </label>
+                            <span class="text-xs text-gray-500 mt-1">Good</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <input type="radio" id="rating-4" name="instructor-rating" value="4" class="hidden peer">
+                            <label for="rating-4"
+                                   class="rating-label w-12 h-12 flex items-center justify-center text-2xl cursor-pointer rounded-full bg-lime-400 text-white transition-transform transform hover:scale-110 peer-checked:bg-lime-600 shadow-md">
+                                4
+                            </label>
+                            <span class="text-xs text-gray-500 mt-1">Very Good</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <input type="radio" id="rating-5" name="instructor-rating" value="5" class="hidden peer">
+                            <label for="rating-5"
+                                   class="rating-label w-12 h-12 flex items-center justify-center text-2xl cursor-pointer rounded-full bg-green-400 text-white transition-transform transform hover:scale-110 peer-checked:bg-green-600 shadow-md">
+                                5
+                            </label>
+                            <span class="text-xs text-gray-500 mt-1">Excellent</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="course-feedback" class="block text-lg font-medium text-gray-700 mb-2">
+                        What did you find most valuable about the course?
+                    </label>
+                    <textarea id="course-feedback" name="course-feedback" rows="4"
+                              class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                              placeholder="e.g., The lectures were very engaging and the lab work was helpful."></textarea>
+                </div>
+                
+                <div>
+                    <label for="suggestions" class="block text-lg font-medium text-gray-700 mb-2">
+                        What could be improved?
+                    </label>
+                    <textarea id="suggestions" name="suggestions" rows="4"
+                              class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                              placeholder="e.g., The course material could be updated to include more current topics."></textarea>
+                </div>
+
+                <div>
+                    <label for="teaching-problem" class="block text-lg font-medium text-gray-700 mb-2">
+                        What problems did you face while teaching sessions?
+                    </label>
+                    <textarea id="teaching-problem" name="teaching-problem" rows="3"
+                              class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                              placeholder="e.g., Pace was too fast, concepts were not explained with enough real-life examples, etc."></textarea>
+                </div>
+
+                <div>
+                    <label for="overall-view" class="block text-lg font-medium text-gray-700 mb-2">
+                        Overall view about this course
+                    </label>
+                    <textarea id="overall-view" name="overall-view" rows="3"
+                              class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors"
+                              placeholder="e.g., Overall this course was helpful and improved my understanding of the subject."></textarea>
+                </div>
+
+                <div>
+                    <label for="syllabus-status" class="block text-lg font-medium text-gray-700 mb-2">
+                        Syllabus completion status (on time / how much completed)
+                    </label>
+                    <select id="syllabus-status" name="syllabus-status"
+                            class="w-full rounded-lg border border-gray-200 shadow-sm px-4 py-3 focus:border-blue-500 focus:ring-0 transition-colors">
+                        <option value="">-- Choose syllabus status --</option>
+                        <option value="Completed on time (100%)">Completed on time (100%)</option>
+                        <option value="Completed but slightly delayed">Completed but slightly delayed</option>
+                        <option value="Almost complete (~75%)">Almost complete (~75%)</option>
+                        <option value="Around half completed (~50%)">Around half completed (~50%)</option>
+                        <option value="Less than half completed (&lt;50%)">Less than half completed (&lt;50%)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-lg font-medium text-gray-700 mb-2">
+                        Would you recommend this faculty to other students?
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-4">
+                        <label class="flex items-center gap-2 cursor-pointer text-sm">
+                            <input type="radio" name="recommendation" value="Yes"
+                                   class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500" required>
+                            <span>👍 Yes</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer text-sm">
+                            <input type="radio" name="recommendation" value="Maybe"
+                                   class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span>🤔 Maybe</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer text-sm">
+                            <input type="radio" name="recommendation" value="No"
+                                   class="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500">
+                            <span>👎 No</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <button type="submit"
+                            class="w-full px-6 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                        Submit Feedback
+                    </button>
+                </div>
+            </form>
+            
+            <div id="student-success-message"
+                 class="hidden mt-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-xl relative text-center">
+                <span class="block sm:inline">Thank you for your valuable feedback!</span>
+            </div>
+
+            <div class="mt-4 bg-gray-50 p-4 rounded-xl shadow-inner border border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-700 mb-1">Display Mode</h3>
+                <p class="text-xs text-gray-600 mb-3">
+                    Change between light and dark mode while giving your feedback.
+                </p>
+                <button
+                    class="theme-toggle px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-slate-700 to-slate-900 hover:from-slate-800 hover:to-black transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                    Switch to Dark Mode
+                </button>
+            </div>
+
+            <button id="logout-btn"
+                    class="w-full px-6 py-3 mt-4 rounded-xl font-bold text-white bg-gray-500 hover:bg-gray-600 transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                Logout
+            </button>
+        </div>
+
+        <!-- ADMIN VIEW -->
+        <div id="admin-view" class="hidden space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">Feedback Dashboard</h2>
+            <p class="text-gray-600 text-center mb-6">See real-time feedback data and insights.</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <!-- Overall Average rating -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-700">Overall Average Instructor Rating</h3>
+                    <p id="avg-rating" class="text-4xl font-extrabold text-blue-600 mt-2">--</p>
+                    <p class="text-sm text-gray-500 mt-1">
+                        <span id="total-submissions">0</span> submissions
+                    </p>
+                    <span id="overall-sentiment-badge"
+                          class="inline-flex mt-2 px-3 py-1 rounded-full text-xs font-semibold border hidden">
+                    </span>
+                </div>
+
+                <!-- Rating line graph -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200">
+                    <h3 class="text-xl font-semibold text-gray-700">Rating Line Graph</h3>
+                    <p class="text-xs text-gray-500 mt-1">
+                        Shows how many feedbacks were given for each rating (1–5) using a line chart.
+                    </p>
+                    <div id="rating-graph" class="mt-4 h-40">
+                        <svg id="rating-line-svg" viewBox="0 0 260 160" class="w-full h-full"></svg>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500 mt-2">
+                        <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                    </div>
+                </div>
+
+                <!-- Per-Faculty Summary Card -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200 sm:col-span-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-700">Per-Faculty Summary</h3>
+                            <p id="faculty-summary-message" class="text-xs text-gray-500 mt-1">
+                                Select a faculty to view their statistics.
+                            </p>
+                        </div>
+                        <div class="w-full sm:w-64">
+                            <label for="faculty-filter" class="block text-xs font-medium text-gray-600 mb-1">
+                                Select Faculty
+                            </label>
+                            <select id="faculty-filter"
+                                    class="w-full rounded-lg border border-gray-200 shadow-sm px-3 py-2 text-sm focus:border-blue-500 focus:ring-0 transition-colors">
+                                <option value="">-- Select faculty --</option>
+                                <option value="Kiyva">Kiyva</option>
+                                <option value="Becho Lal">Becho Lal</option>
+                                <option value="Shyam">Shyam</option>
+                                <option value="Aditya">Aditya</option>
+                                <option value="Ananya">Ananya</option>
+                                <option value="Rahul">Rahul</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-white/70 rounded-xl p-4 border border-gray-100 shadow-sm">
+                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Avg Rating</p>
+                            <p id="fac-avg-rating" class="text-3xl font-extrabold text-blue-600 mt-1">--</p>
+                            <span id="fac-sentiment-badge"
+                                  class="inline-flex mt-2 px-3 py-1 rounded-full text-xs font-semibold border hidden">
+                            </span>
+                        </div>
+                        <div class="bg-white/70 rounded-xl p-4 border border-gray-100 shadow-sm">
+                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Feedback</p>
+                            <p id="fac-total-feedback" class="text-3xl font-extrabold text-indigo-600 mt-1">0</p>
+                        </div>
+                        <div class="bg-white/70 rounded-xl p-4 border border-gray-100 shadow-sm sm:col-span-1">
+                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Last Comment</p>
+                            <p id="fac-last-comment" class="text-xs text-gray-700 mt-2 line-clamp-4">
+                                No faculty selected.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommendation summary bar -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200 sm:col-span-2">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-1">“Recommend This Faculty?” Summary</h3>
+                    <p id="rec-summary-label" class="text-xs text-gray-500 mb-3">
+                        No recommendation responses yet.
+                    </p>
+
+                    <div class="space-y-2 text-sm">
+                        <div class="flex items-center gap-2">
+                            <span class="w-16">Yes 👍</span>
+                            <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div id="rec-yes-bar" class="h-2 rounded-full bg-green-500" style="width: 0%;"></div>
+                            </div>
+                            <span id="rec-yes-count" class="w-10 text-right text-gray-700">0</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-16">Maybe 🤔</span>
+                            <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div id="rec-maybe-bar" class="h-2 rounded-full bg-yellow-400" style="width: 0%;"></div>
+                            </div>
+                            <span id="rec-maybe-count" class="w-10 text-right text-gray-700">0</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-16">No 👎</span>
+                            <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                                <div id="rec-no-bar" class="h-2 rounded-full bg-red-500" style="width: 0%;"></div>
+                            </div>
+                            <span id="rec-no-count" class="w-10 text-right text-gray-700">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Word cloud: valuable -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200 sm:col-span-2">
+                    <h3 class="text-xl font-semibold text-gray-700">Most Valuable Comments (Latest)</h3>
+                    <div id="word-cloud-valuable" class="flex flex-wrap gap-2 mt-4 min-h-[80px]">
+                        <span class="text-gray-400 italic">No feedback submitted yet.</span>
+                    </div>
+                </div>
+
+                <!-- Word cloud: suggestions -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200 sm:col-span-2">
+                    <h3 class="text-xl font-semibold text-gray-700">Suggestions for Improvement (Latest)</h3>
+                    <div id="word-cloud-suggestions" class="flex flex-wrap gap-2 mt-4 min-h-[80px]">
+                        <span class="text-gray-400 italic">No feedback submitted yet.</span>
+                    </div>
+                </div>
+
+                <!-- ADMIN THEME TOGGLE CARD -->
+                <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200 sm:col-span-2">
+                    <h3 class="text-xl font-semibold text-gray-700 mb-2">Display Mode</h3>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Switch between light and dark mode for the whole system.
+                    </p>
+                    <button
+                        class="theme-toggle px-6 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-slate-700 to-slate-900 hover:from-slate-800 hover:to-black transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                        Switch to Dark Mode
+                    </button>
+                </div>
+
+            </div>
+
+            <button id="admin-logout-btn"
+                    class="w-full px-6 py-3 mt-4 rounded-xl font-bold text-white bg-gray-500 hover:bg-gray-600 transition-all duration-200 shadow-md transform hover:scale-105 active:scale-95">
+                Logout
+            </button>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let feedbackData = JSON.parse(localStorage.getItem('feedbackData') || '[]');
+
+    const ADMIN_ID = "admin";
+    const ADMIN_PASSWORD = "admin";
+
+    const STUDENT_CREDENTIALS = {
+        "S12345": "pass123",
+        "S67890": "mysecretpass",
+        "S54321": "password"
+    };
+
+    const THEME_KEY = 'sfsTheme';
+
+    const app = document.getElementById('app');
+    const loginView = document.getElementById('login-view');
+    const studentView = document.getElementById('student-view');
+    const adminView = document.getElementById('admin-view');
+    const loginForm = document.getElementById('login-form');
+    const idInput = document.getElementById('id-input');
+    const passwordInput = document.getElementById('password-input');
+    const loginErrorMessage = document.getElementById('login-error-message');
+    const feedbackForm = document.getElementById('feedback-form');
+    const studentSuccessMessage = document.getElementById('student-success-message');
+    const avgRatingEl = document.getElementById('avg-rating');
+    const totalSubmissionsEl = document.getElementById('total-submissions');
+    const wordCloudValuableEl = document.getElementById('word-cloud-valuable');
+    const wordCloudSuggestionsEl = document.getElementById('word-cloud-suggestions');
+    const ratingGraphSvg = document.getElementById('rating-line-svg');
+    const logoutBtn = document.getElementById('logout-btn');
+    const adminLogoutBtn = document.getElementById('admin-logout-btn');
+    const themeToggleButtons = document.querySelectorAll('.theme-toggle');
+    const loginBtn = document.getElementById('login-btn');
+
+    const recYesBar = document.getElementById('rec-yes-bar');
+    const recMaybeBar = document.getElementById('rec-maybe-bar');
+    const recNoBar = document.getElementById('rec-no-bar');
+    const recYesCount = document.getElementById('rec-yes-count');
+    const recMaybeCount = document.getElementById('rec-maybe-count');
+    const recNoCount = document.getElementById('rec-no-count');
+    const recSummaryLabel = document.getElementById('rec-summary-label');
+
+    const facultyFilter = document.getElementById('faculty-filter');
+    const facultySummaryMessage = document.getElementById('faculty-summary-message');
+    const facAvgRatingEl = document.getElementById('fac-avg-rating');
+    const facTotalFeedbackEl = document.getElementById('fac-total-feedback');
+    const facLastCommentEl = document.getElementById('fac-last-comment');
+
+    const overallSentimentBadgeEl = document.getElementById('overall-sentiment-badge');
+    const facSentimentBadgeEl = document.getElementById('fac-sentiment-badge');
+
+    function showLoginView() {
+        loginView.classList.remove('hidden');
+        studentView.classList.add('hidden');
+        adminView.classList.add('hidden');
+        app.classList.remove('max-w-4xl');
+        app.classList.add('max-w-2xl');
+        loginErrorMessage.classList.add('hidden');
+    }
+
+    function showStudentView() {
+        loginView.classList.add('hidden');
+        studentView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        app.classList.remove('max-w-4xl');
+        app.classList.add('max-w-2xl');
+        studentSuccessMessage.classList.add('hidden');
+        loginErrorMessage.classList.add('hidden');
+    }
+
+    function showAdminView() {
+        loginView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        studentView.classList.add('hidden');
+        app.classList.remove('max-w-2xl');
+        app.classList.add('max-w-4xl');
+        loginErrorMessage.classList.add('hidden');
+        updateAdminDashboard();
+    }
+
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            document.body.classList.add('dark-mode');
+            document.body.classList.remove('light-mode');
+            themeToggleButtons.forEach(btn => {
+                btn.textContent = 'Switch to Light Mode';
+            });
+        } else {
+            document.body.classList.add('light-mode');
+            document.body.classList.remove('dark-mode');
+            themeToggleButtons.forEach(btn => {
+                btn.textContent = 'Switch to Dark Mode';
+            });
+        }
+    }
+
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    applyTheme(savedTheme);
+
+    themeToggleButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const newTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+            applyTheme(newTheme);
+            localStorage.setItem(THEME_KEY, newTheme);
+        });
+    });
+
+    loginForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        const id = idInput.value.trim();
+        const password = passwordInput.value.trim();
+
+        // small visual touch (button bounce & reset)
+        loginBtn.classList.add('scale-95');
+        setTimeout(() => {
+            loginBtn.classList.remove('scale-95');
+        }, 150);
+
+        if (id === ADMIN_ID && password === ADMIN_PASSWORD) {
+            showAdminView();
+        } else if (STUDENT_CREDENTIALS[id] && STUDENT_CREDENTIALS[id] === password) {
+            showStudentView();
+        } else {
+            loginErrorMessage.classList.remove('hidden');
+        }
+        idInput.value = '';
+        passwordInput.value = '';
+    });
+
+    feedbackForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+
+        const formData = new FormData(feedbackForm);
+        const ratingVal = formData.get('instructor-rating');
+        const theRating = ratingVal ? parseInt(ratingVal, 10) : null;
+
+        const subject = (formData.get('subject') || '').trim();
+        const faculty = (formData.get('faculty') || '').trim();
+        const valuableText = (formData.get('course-feedback') || '').trim();
+        const suggestionsText = (formData.get('suggestions') || '').trim();
+        const teachingProblem = (formData.get('teaching-problem') || '').trim();
+        const overallView = (formData.get('overall-view') || '').trim();
+        const syllabusStatus = (formData.get('syllabus-status') || '').trim();
+        const recommendation = (formData.get('recommendation') || '').trim();
+
+        const feedback = {
+            rating: Number.isFinite(theRating) ? theRating : 0,
+            subject,
+            faculty,
+            valuable: valuableText,
+            suggestions: suggestionsText,
+            teachingProblem,
+            overallView,
+            syllabusStatus,
+            recommendation,
+            timestamp: new Date().toISOString()
+        };
+
+        feedbackData.push(feedback);
+        localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+
+        feedbackForm.reset();
+        studentSuccessMessage.classList.remove('hidden');
+
+        updateAdminDashboard();
+    });
+
+    function updateSentimentBadge(el, rating) {
+        if (!el) return;
+        if (!rating || !Number.isFinite(rating)) {
+            el.classList.add('hidden');
+            return;
+        }
+
+        el.classList.remove('hidden');
+        el.className = 'inline-flex mt-2 px-3 py-1 rounded-full text-xs font-semibold border';
+
+        if (rating <= 2) {
+            el.textContent = 'Needs Attention';
+            el.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+        } else if (rating >= 4) {
+            el.textContent = 'Positive';
+            el.classList.add('bg-green-100', 'text-green-700', 'border-green-300');
+        } else {
+            el.textContent = 'Average';
+            el.classList.add('bg-yellow-100', 'text-yellow-700', 'border-yellow-300');
+        }
+    }
+
+    function updateAdminDashboard() {
+        if (!feedbackData || feedbackData.length === 0) {
+            avgRatingEl.textContent = '--';
+            totalSubmissionsEl.textContent = '0';
+            wordCloudValuableEl.innerHTML = '<span class="text-gray-400 italic">No feedback submitted yet.</span>';
+            wordCloudSuggestionsEl.innerHTML = '<span class="text-gray-400 italic">No feedback submitted yet.</span>';
+
+            recYesBar.style.width = '0%';
+            recMaybeBar.style.width = '0%';
+            recNoBar.style.width = '0%';
+            recYesCount.textContent = '0';
+            recMaybeCount.textContent = '0';
+            recNoCount.textContent = '0';
+            recSummaryLabel.textContent = 'No recommendation responses yet.';
+
+            resetFacultySummary();
+
+            if (overallSentimentBadgeEl) {
+                overallSentimentBadgeEl.classList.add('hidden');
+            }
+
+            if (ratingGraphSvg) {
+                ratingGraphSvg.innerHTML = '';
+                const msg = createSvgElement('text', {
+                    x: 130,
+                    y: 80,
+                    'text-anchor': 'middle',
+                    'font-size': '12',
+                    fill: '#9ca3af'
+                });
+                msg.textContent = 'No data yet';
+                ratingGraphSvg.appendChild(msg);
+            }
+            return;
+        }
+
+        const totalRating = feedbackData.reduce((sum, item) => sum + (Number(item.rating) || 0), 0);
+        const avgRatingNum = totalRating / feedbackData.length;
+        const avgRating = avgRatingNum.toFixed(2);
+        avgRatingEl.textContent = avgRating;
+        totalSubmissionsEl.textContent = String(feedbackData.length);
+
+        updateSentimentBadge(overallSentimentBadgeEl, avgRatingNum);
+
+        const latest = feedbackData[feedbackData.length - 1];
+        const valuableWords = tokenizeText(latest.valuable);
+        const suggestionWords = tokenizeText(latest.suggestions);
+
+        wordCloudValuableEl.innerHTML = createWordCloud(valuableWords);
+        wordCloudSuggestionsEl.innerHTML = createWordCloud(suggestionWords);
+
+        const ratingCounts = [0, 0, 0, 0, 0];
+        feedbackData.forEach(item => {
+            const r = Number(item.rating);
+            if (r >= 1 && r <= 5) {
+                ratingCounts[r - 1]++;
+            }
+        });
+
+        drawRatingLineChart(ratingCounts);
+
+        let yesCount = 0;
+        let maybeCount = 0;
+        let noCount = 0;
+
+        feedbackData.forEach(item => {
+            const rec = (item.recommendation || '').toLowerCase();
+            if (rec === 'yes') yesCount++;
+            else if (rec === 'maybe') maybeCount++;
+            else if (rec === 'no') noCount++;
+        });
+
+        const totalRec = yesCount + maybeCount + noCount;
+
+        if (totalRec === 0) {
+            recYesBar.style.width = '0%';
+            recMaybeBar.style.width = '0%';
+            recNoBar.style.width = '0%';
+            recYesCount.textContent = '0';
+            recMaybeCount.textContent = '0';
+            recNoCount.textContent = '0';
+            recSummaryLabel.textContent = 'No recommendation responses yet.';
+        } else {
+            const yesPercent = (yesCount / totalRec) * 100;
+            const maybePercent = (maybeCount / totalRec) * 100;
+            const noPercent = (noCount / totalRec) * 100;
+
+            recYesBar.style.width = yesPercent.toFixed(1) + '%';
+            recMaybeBar.style.width = maybePercent.toFixed(1) + '%';
+            recNoBar.style.width = noPercent.toFixed(1) + '%';
+
+            recYesCount.textContent = yesCount;
+            recMaybeCount.textContent = maybeCount;
+            recNoCount.textContent = noCount;
+            recSummaryLabel.textContent = Based on ${totalRec} recommendation responses.;
+        }
+
+        updateFacultySummary();
+    }
+
+    function tokenizeText(text) {
+        if (!text) return [];
+        return text
+            .split(/\s+/)
+            .map(w => w.toLowerCase().replace(/[.,!?;:\"'(){}\[\]]/g, '').trim())
+            .filter(w => w.length > 2);
+    }
+
+    function createWordCloud(words) {
+        if (!words || words.length === 0) {
+            return '<span class="text-gray-400 italic">No feedback submitted yet.</span>';
+        }
+
+        const wordCount = {};
+        words.forEach(word => {
+            if (!word) return;
+            wordCount[word] = (wordCount[word] || 0) + 1;
+        });
+
+        const entries = Object.entries(wordCount);
+        if (entries.length === 0) {
+            return '<span class="text-gray-400 italic">No feedback submitted yet.</span>';
+        }
+
+        const sortedWords = entries.sort((a, b) => b[1] - a[1]).slice(0, 40);
+        const maxCount = sortedWords[0][1] || 1;
+
+        const htmlParts = sortedWords.map(([word, count]) => {
+            const weight = count / maxCount;
+            const fontSize = (0.8 + weight * 1.2).toFixed(2);
+            const opacity = (0.5 + weight * 0.5).toFixed(2);
+            const safeWord = word.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return <span class="text-gray-700 font-semibold px-2 py-1 transition-all duration-300 rounded-md" style="font-size: ${fontSize}rem; opacity: ${opacity};">${safeWord}</span>;
+        });
+
+        return htmlParts.join('');
+    }
+
+    function createSvgElement(name, attrs) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+        for (const key in attrs) {
+            el.setAttribute(key, attrs[key]);
+        }
+        return el;
+    }
+
+    function drawRatingLineChart(ratingCounts) {
+        if (!ratingGraphSvg) return;
+
+        const total = ratingCounts.reduce((a, b) => a + b, 0);
+        const width = 260;
+        const height = 160;
+        const paddingLeft = 30;
+        const paddingRight = 10;
+        const paddingTop = 10;
+        const paddingBottom = 25;
+        const chartWidth = width - paddingLeft - paddingRight;
+        const chartHeight = height - paddingTop - paddingBottom;
+
+        ratingGraphSvg.setAttribute('viewBox', 0 0 ${width} ${height});
+        ratingGraphSvg.innerHTML = '';
+
+        if (total === 0) {
+            const msg = createSvgElement('text', {
+                x: width / 2,
+                y: height / 2,
+                'text-anchor': 'middle',
+                'font-size': '12',
+                fill: '#9ca3af'
+            });
+            msg.textContent = 'No data yet';
+            ratingGraphSvg.appendChild(msg);
+            return;
+        }
+
+        const maxCount = Math.max(...ratingCounts, 1);
+        const points = [];
+
+        for (let i = 0; i < 5; i++) {
+            const x = paddingLeft + (chartWidth / 4) * i;
+            const val = ratingCounts[i];
+            const y = paddingTop + chartHeight - (val / maxCount) * chartHeight;
+            points.push({ x, y, val, rating: i + 1 });
+        }
+
+        const axis = createSvgElement('line', {
+            x1: paddingLeft,
+            y1: paddingTop + chartHeight,
+            x2: paddingLeft + chartWidth,
+            y2: paddingTop + chartHeight,
+            stroke: '#cbd5e1',
+            'stroke-width': '1'
+        });
+        ratingGraphSvg.appendChild(axis);
+
+        const polyline = createSvgElement('polyline', {
+            points: points.map(p => ${p.x},${p.y}).join(' '),
+            fill: 'none',
+            stroke: '#3b82f6',
+            'stroke-width': '2'
+        });
+        ratingGraphSvg.appendChild(polyline);
+
+        points.forEach(p => {
+            const circle = createSvgElement('circle', {
+                cx: p.x,
+                cy: p.y,
+                r: '4',
+                fill: '#3b82f6'
+            });
+            ratingGraphSvg.appendChild(circle);
+
+            const label = createSvgElement('text', {
+                x: p.x,
+                y: p.y - 8,
+                'text-anchor': 'middle',
+                'font-size': '10',
+                fill: '#6b7280'
+            });
+            label.textContent = p.val;
+            ratingGraphSvg.appendChild(label);
+        });
+    }
+
+    function resetFacultySummary() {
+        facAvgRatingEl.textContent = '--';
+        facTotalFeedbackEl.textContent = '0';
+        facLastCommentEl.textContent = 'No faculty selected.';
+        facultySummaryMessage.textContent = 'Select a faculty to view their statistics.';
+        if (facSentimentBadgeEl) {
+            facSentimentBadgeEl.classList.add('hidden');
+        }
+    }
+
+    function updateFacultySummary() {
+        const selectedFaculty = facultyFilter.value;
+
+        if (!feedbackData || feedbackData.length === 0) {
+            resetFacultySummary();
+            return;
+        }
+
+        if (!selectedFaculty) {
+            resetFacultySummary();
+            return;
+        }
+
+        const facultyFeedbacks = feedbackData.filter(item => item.faculty === selectedFaculty);
+
+        if (facultyFeedbacks.length === 0) {
+            facAvgRatingEl.textContent = '--';
+            facTotalFeedbackEl.textContent = '0';
+            facLastCommentEl.textContent = 'No feedback submitted yet for this faculty.';
+            facultySummaryMessage.textContent = No feedback data available for ${selectedFaculty}.;
+            if (facSentimentBadgeEl) facSentimentBadgeEl.classList.add('hidden');
+            return;
+        }
+
+        const totalRating = facultyFeedbacks.reduce((sum, item) => sum + (Number(item.rating) || 0), 0);
+        const avgRatingNum = totalRating / facultyFeedbacks.length;
+        const avgRating = avgRatingNum.toFixed(2);
+        facAvgRatingEl.textContent = avgRating;
+        facTotalFeedbackEl.textContent = String(facultyFeedbacks.length);
+
+        const latest = facultyFeedbacks[facultyFeedbacks.length - 1];
+        const lastComment = (latest.valuable && latest.valuable.trim()) ||
+                            (latest.suggestions && latest.suggestions.trim()) ||
+                            'No text comment, only rating given.';
+
+        facLastCommentEl.textContent = lastComment;
+        facultySummaryMessage.textContent = Showing latest stats for ${selectedFaculty}.;
+
+        updateSentimentBadge(facSentimentBadgeEl, avgRatingNum);
+    }
+
+    if (facultyFilter) {
+        facultyFilter.addEventListener('change', updateFacultySummary);
+    }
+
+    logoutBtn.addEventListener('click', showLoginView);
+    adminLogoutBtn.addEventListener('click', showLoginView);
+
+    showLoginView();
+});
+</script>
+</body>
+</html>
